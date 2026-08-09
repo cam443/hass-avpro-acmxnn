@@ -5,8 +5,7 @@ import logging
 from homeassistant.components.media_player import (
     MediaPlayerEntity,
     MediaPlayerEntityFeature,
-    MediaPlayerState,
-    ATTR_TO_PROPERTY
+    MediaPlayerState
 )
 
 from homeassistant.config_entries import ConfigEntry
