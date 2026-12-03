@@ -14,3 +14,11 @@ WS_MAX_FAILED_ATTEMPTS: Final  = 5
 
 OUTPUT_TYPE_VIDEO: Final       = "V"
 OUTPUT_TYPE_AUDIO: Final       = "A"
+
+DEFAULT_PORT: Final            = 23
+
+TRANSPORT_WEBSOCKET: Final     = "websocket"
+TRANSPORT_TELNET: Final        = "telnet"
+
+TELNET_PROBE_TIMEOUT: Final    = 3   # seconds to collect replies while probing
+TELNET_POLL_INTERVAL: Final    = 60  # seconds between route polls over telnet

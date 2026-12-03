@@ -4,12 +4,13 @@ from __future__ import annotations
 import logging
 
 from homeassistant.config_entries import ConfigEntry
-from homeassistant.const import CONF_HOST, CONF_NAME
+from homeassistant.const import CONF_HOST, CONF_NAME, CONF_PORT
 from homeassistant.core import HomeAssistant
+from homeassistant.exceptions import ConfigEntryNotReady
 from homeassistant.helpers.aiohttp_client import async_get_clientsession
 
 from . import controller
-from .const import DOMAIN
+from .const import DEFAULT_PORT, DOMAIN
 
 LOGGER = logging.getLogger(__package__)
 
@@ -25,10 +26,13 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
     LOGGER.info(f"Setting up a Matrix switch {entry.data}")
 
     session = async_get_clientsession(hass)
-    client = controller.Controller(entry.data[CONF_HOST], session)
+    client = controller.Controller(
+        entry.data[CONF_HOST], session, entry.data.get(CONF_PORT, DEFAULT_PORT)
+    )
 
-    # check availability and connect the webSocket
-    await client.async_check_connection(True)
+    # check availability and connect to the matrix
+    if not await client.async_check_connection(True):
+        raise ConfigEntryNotReady(f"Unable to reach matrix at {entry.data[CONF_HOST]}")
 
     hass.data.setdefault(DOMAIN, {})[entry.entry_id] = client
 

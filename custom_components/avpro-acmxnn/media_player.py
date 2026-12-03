@@ -107,7 +107,13 @@ class MatrixOutput(MediaPlayerEntity):
 
             # OUTx [V|A]S INy
             if len(splits)==3  and splits[1]==f"{self._output_type}S":
-                sourceIndex = int(splits[2][2:])-1 # We subtract one since the device reports by one based index
+                try:
+                    sourceIndex = int(splits[2][2:])-1 # We subtract one since the device reports by one based index
+                except ValueError:
+                    return
+                if not 0 <= sourceIndex < len(self._controller.video_inputs):
+                    LOGGER.warning(f"{self._name}: unknown input in '{data}'")
+                    return
                 if (self._sourceIndex != sourceIndex):
                     self._sourceIndex = sourceIndex
                     self._sourceName = self._controller.video_inputs[sourceIndex]
@@ -216,7 +222,7 @@ class MatrixOutput(MediaPlayerEntity):
 
         # Reset our input signal please
         if self._sourceIndex != -1:
-            await self._controller.async_send(f"A00 SET IN{self._sourceIndex} RST")
+            await self._controller.async_send(f"A00 SET IN{self._sourceIndex+1} RST")
 
     async def async_turn_off(self):
         await self._controller.async_send(f"SET OUT{self._index} STREAM OFF")
@@ -224,7 +230,7 @@ class MatrixOutput(MediaPlayerEntity):
     @property
     def extra_state_attributes(self):
         """Return extra state attributes."""
-        if self._isOn:
+        if self._isOn and self._sourceIndex >= 0:
             self._extra_attributes['input_index']=self._sourceIndex+1
             self._extra_attributes['input_has_signal']= (self._controller._inputSignals[self._sourceIndex]==1)
         else:

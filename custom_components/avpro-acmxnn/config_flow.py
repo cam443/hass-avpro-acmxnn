@@ -9,11 +9,11 @@ import voluptuous as vol
 from homeassistant import config_entries
 from homeassistant.components import zeroconf
 from homeassistant.config_entries import ConfigFlow
-from homeassistant.const import CONF_HOST, CONF_NAME
+from homeassistant.const import CONF_HOST, CONF_NAME, CONF_PORT
 from homeassistant.data_entry_flow import FlowResult
 from homeassistant.helpers.aiohttp_client import async_get_clientsession
 
-from .const import DOMAIN
+from .const import DEFAULT_PORT, DOMAIN
 from .controller import Controller
 
 LOGGER = logging.getLogger(__package__)
@@ -28,6 +28,7 @@ class AVProMxFlowHandler(ConfigFlow, domain=DOMAIN):
     def __init__(self) -> None:
         """Initialize flow."""
         self._host: str | None = None
+        self._port: int = DEFAULT_PORT
         self._errors: dict[str, str] = {}
 
     async def async_validate_input(self) -> FlowResult | None:
@@ -35,19 +36,19 @@ class AVProMxFlowHandler(ConfigFlow, domain=DOMAIN):
 
         self._errors.clear()
         session = async_get_clientsession(self.hass)
-        client = Controller(self._host, session)
+        client = Controller(self._host, session, self._port)
 
         if not await client.async_check_connection():
             self._errors["base"] = "cannot_connect"
             LOGGER.error("Cannot connect")
             return None
 
-        await self.async_set_unique_id(client.serial)
+        await self.async_set_unique_id(client.unique_id)
         self._abort_if_unique_id_configured()
 
         return self.async_create_entry(
             title=client.name,
-            data={CONF_HOST: self._host, CONF_NAME: client.name},
+            data={CONF_HOST: self._host, CONF_PORT: self._port, CONF_NAME: client.name},
         )
 
     async def async_step_user(
@@ -57,13 +58,21 @@ class AVProMxFlowHandler(ConfigFlow, domain=DOMAIN):
 
         if user_input is not None:
             self._host = user_input[CONF_HOST]
+            self._port = user_input.get(CONF_PORT, DEFAULT_PORT)
             result = await self.async_validate_input()
             if result is not None:
                 return result
 
         return self.async_show_form(
             step_id="user",
-            data_schema=vol.Schema({vol.Required(CONF_HOST): str}),
+            data_schema=vol.Schema(
+                {
+                    vol.Required(CONF_HOST, default=self._host or ""): str,
+                    vol.Optional(CONF_PORT, default=self._port): vol.All(
+                        vol.Coerce(int), vol.Range(min=1, max=65535)
+                    ),
+                }
+            ),
             errors=self._errors,
         )
 
