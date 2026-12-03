@@ -13,7 +13,8 @@
             },
             "user": {
                 "data": {
-                    "host": "Host"
+                    "host": "Host",
+                    "port": "Telnet port (only used if the matrix has no web status page, e.g. AC-MX-42X)"
                 },
                 "description": "Please enter the host name or IP address of the AVPro Matrix switch."
             }
