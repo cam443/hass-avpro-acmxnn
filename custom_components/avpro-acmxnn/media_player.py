@@ -35,7 +35,14 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry, async_add_e
 
     new_devices = []
 
-    for index, name in enumerate(client.video_outputs):
+    video_outputs = list(client.video_outputs)
+    if video_outputs and not any(name.strip() for name in video_outputs):
+        # No output has a name (the factory default on e.g. the AC-MX-42X), so
+        # rather than hiding every output, use generic names.
+        LOGGER.info("None of the matrix outputs are named, using 'Output n'. Name them in the matrix web UI to change this.")
+        video_outputs = [f"Output {i}" for i in range(1, len(video_outputs) + 1)]
+
+    for index, name in enumerate(video_outputs):
         # we skip video outputs without a name or those whose name starts with a dot (.)
         if name.strip() and name[0] != '.':
             LOGGER.debug(f"Found video output[{index}]={name}")
@@ -49,6 +56,8 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry, async_add_e
 
     if new_devices:
         async_add_entities(new_devices)
+    else:
+        LOGGER.warning("No matrix outputs to add: every output name is empty or starts with a dot.")
 
     await client.async_get_status()
 
